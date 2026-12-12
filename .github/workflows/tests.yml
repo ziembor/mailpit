@@ -1,0 +1,105 @@
+name: Tests
+on:
+  pull_request:
+    branches: [ main, 'feature/**' ]
+  push:
+    branches: [ main, 'feature/**' ]
+jobs:
+  test:
+    strategy:
+      matrix:
+        go-version: [stable]
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+    - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      with:
+        go-version: ${{ matrix.go-version }}
+        cache: false
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
+    - name: Set up Go environment
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ~/.cache/go-build
+          ~/go
+        key: ${{ runner.os }}-go-${{ hashFiles('**/go.sum') }}
+        restore-keys: |
+          ${{ runner.os }}-go-
+    - name: Test Go linting (gofmt)
+      if: startsWith(matrix.os, 'ubuntu') == true
+      # https://olegk.dev/github-actions-and-go
+      run: gofmt -s -w . && git diff --exit-code
+    - name: Add extra loopback addresses
+      # macOS only has 127.0.0.1 on lo0, the smtpd tests connect from 127.0.0.2 and 127.0.0.3
+      if: startsWith(matrix.os, 'macos') == true
+      run: |
+        sudo ifconfig lo0 alias 127.0.0.2 up
+        sudo ifconfig lo0 alias 127.0.0.3 up
+    - name: Run Go tests
+      # use bash on all platforms: PowerShell (Windows default) does not support "\" line continuation
+      shell: bash
+      run: |
+        go test -v \
+          ./cmd \
+          ./config \
+          ./internal/auth \
+          ./internal/connlimit \
+          ./internal/dump \
+          ./internal/healthcheck \
+          ./internal/html2text \
+          ./internal/htmlcheck \
+          ./internal/linkcheck \
+          ./internal/logger \
+          ./internal/mimeparser \
+          ./internal/openapi \
+          ./internal/pop3 \
+          ./internal/prometheus \
+          ./internal/rspamd \
+          ./internal/shortuuid \
+          ./internal/smtpd \
+          ./internal/smtpd/chaos \
+          ./internal/snakeoil \
+          ./internal/spamassassin \
+          ./internal/spamassassin/spamc \
+          ./internal/spamassassin/postmark \
+          ./internal/stats \
+          ./internal/storage \
+          ./internal/thumbnail \
+          ./internal/tools \
+          ./server \
+          ./server/apiv1 \
+          ./server/handlers \
+          ./server/websockets \
+          ./sendmail/cmd
+    - name: Run Go benchmarking
+      run: go test -p 1 ./internal/storage ./internal/html2text -bench=.
+    
+    # build the assets
+    - name: Set up node environment
+      if: startsWith(matrix.os, 'ubuntu') == true
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: 22
+    - name: Install JavaScript dependencies
+      if: startsWith(matrix.os, 'ubuntu') == true
+      run: npm ci
+    - name: Run JavaScript linting
+      if: startsWith(matrix.os, 'ubuntu') == true
+      run: npm run lint
+    - name: Run JavaScript tests
+      if: startsWith(matrix.os, 'ubuntu') == true
+      run: npm test
+    - name: Test JavaScript packaging
+      if: startsWith(matrix.os, 'ubuntu') == true
+      run: npm run package
+
+    # # validate the OpenAPI file
+    # - name: Validate OpenAPI definition
+    #   if: startsWith(matrix.os, 'ubuntu') == true
+    #   uses: swaggerexpert/swagger-editor-validate@v1
+    #   with:
+    #     definition-file: server/ui/api/v1/openapi.json
+    #     default-timeout: 20000

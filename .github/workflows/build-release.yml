@@ -1,0 +1,58 @@
+on:
+  release:
+    types: [created]
+
+name: Build & release
+jobs:
+  releases-matrix:
+    name: Build
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        goos: [linux, windows, darwin]
+        goarch: ["386", amd64, arm, arm64]
+        exclude:
+          - goarch: "386"
+            goos: darwin
+          - goarch: "386"
+            goos: windows
+          - goarch: arm
+            goos: darwin
+          - goarch: arm
+            goos: windows
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
+
+    # build the assets
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: 22
+    - run: echo "Building assets for ${GITHUB_REF_NAME}"
+    - run: npm ci
+    - run: npm run package
+
+    # generate third-party licenses
+    - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      with:
+        go-version: 'stable'
+    - name: Generate third-party licenses
+      run: |
+        go install github.com/google/go-licenses/v2@v2.0.1
+        go-licenses report ./... --template .github/third-party-licenses.tpl --ignore github.com/ziembor/mailpit > internal/licenses/third-party.txt
+
+    # build the binaries
+    - uses: wangyoucao577/go-release-action@279495102627de7960cbc33434ab01a12bae144b # v1.55
+      with:
+        github_token: ${{ secrets.GITHUB_TOKEN }}
+        goos: ${{ matrix.goos }}
+        goarch: ${{ matrix.goarch }}
+        binary_name: "mailpit"
+        pre_command: export CGO_ENABLED=0
+        asset_name: mailpit-${{ matrix.goos }}-${{ matrix.goarch }}
+        extra_files: LICENSE README.md
+        md5sum: false
+        overwrite: true
+        retry: 5
+        ldflags: -w -X "github.com/ziembor/mailpit/config.Version=${{ github.ref_name }}"

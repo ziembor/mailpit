@@ -1,0 +1,54 @@
+name: Tests (rqlite)
+on:
+  pull_request:
+    branches: [ main, 'feature/**' ]
+  push:
+    branches: [ main, 'feature/**' ]
+
+jobs:
+  test-rqlite:
+    runs-on: ubuntu-latest
+    services:
+      rqlite:
+        image: rqlite/rqlite:latest
+        ports:
+          - 4001:4001
+        env:
+          # the HTTP address the rqlite node should advertise
+          HTTP_ADV_ADDR: "localhost:4001"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: 'stable'
+          cache-dependency-path: "**/*.sum"
+      - run: |
+          go test -p 1 -v \
+            ./internal/auth \
+            ./internal/dump \
+            ./internal/healthcheck \
+            ./internal/html2text \
+            ./internal/htmlcheck \
+            ./internal/linkcheck \
+            ./internal/logger \
+            ./internal/openapi \
+            ./internal/pop3 \
+            ./internal/prometheus \
+            ./internal/smtpd \
+            ./internal/smtpd/chaos \
+            ./internal/snakeoil \
+            ./internal/spamassassin \
+            ./internal/spamassassin/spamc \
+            ./internal/spamassassin/postmark \
+            ./internal/stats \
+            ./internal/storage \
+            ./internal/tools \
+            ./server \
+            ./server/websockets \
+            ./sendmail/cmd
+        env:
+          # set Mailpit to use the rqlite service container
+          MP_DATABASE: "http://localhost:4001"
