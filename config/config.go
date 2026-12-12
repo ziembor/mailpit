@@ -28,7 +28,7 @@ var (
 	// GHRUConfig is the configuration for the GitHub Release Updater
 	// used to check for updates and self-update
 	GHRUConfig = ghru.Config{
-		Repo:           "axllent/mailpit",
+		Repo:           "ziembor/mailpit",
 		ArchiveName:    "mailpit-{{.OS}}-{{.Arch}}",
 		BinaryName:     "mailpit",
 		CurrentVersion: Version,

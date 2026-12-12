@@ -177,7 +177,7 @@ export default {
 													<a
 														class="btn btn-warning d-block mb-3"
 														:href="
-															'https://github.com/axllent/mailpit/releases/tag/' +
+															'https://github.com/ziembor/mailpit/releases/tag/' +
 															mailbox.appInfo.LatestVersion
 														"
 													>
@@ -206,7 +206,7 @@ export default {
 											<div class="col-sm-6">
 												<a
 													class="btn btn-primary w-100"
-													href="https://github.com/axllent/mailpit"
+													href="https://github.com/ziembor/mailpit"
 													target="_blank"
 												>
 													<i class="bi bi-github"></i>
