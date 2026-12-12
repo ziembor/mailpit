@@ -22,6 +22,8 @@
 
 **Mailpit** is a small, fast, low memory, zero-dependency, multi-platform email testing tool & API for developers.
 
+> NOTE: It's temporary (disconnected from GitHub mailpit network) experiment on adding - with vibe-codding - JMAP support here. It will be soon removed!!! (forked 2026-12-12 on 1.35) 
+
 It acts as an SMTP server, provides a modern web interface to view & test captured emails, and includes an API for automated integration testing.
 
 Mailpit was originally **inspired** by MailHog which is [no longer maintained](https://github.com/mailhog/MailHog/issues/442#issuecomment-1493415258) and hasn't seen active development or security updates for a few years now.
